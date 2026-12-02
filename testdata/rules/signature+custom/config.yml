@@ -1,0 +1,6 @@
+rules:
+  signature:
+    text: "Reported by Example Researcher"
+    at_end: false
+  support-link: {mode: off}
+  credit: {enabled: false}

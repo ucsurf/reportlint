@@ -1,0 +1,5 @@
+rules:
+  signature:
+    regex: '(?m)^-- \nExample Researcher <researcher@example\.org>$'
+  support-link: {mode: off}
+  credit: {enabled: false}

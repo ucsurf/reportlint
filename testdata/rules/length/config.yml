@@ -1,0 +1,2 @@
+rules:
+  length: {max_lines: 45, max_chars: 2200}

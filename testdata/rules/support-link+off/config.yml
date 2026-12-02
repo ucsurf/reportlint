@@ -1,0 +1,4 @@
+rules:
+  support-link: {mode: off}
+  signature: {enabled: false}
+  credit: {enabled: false}

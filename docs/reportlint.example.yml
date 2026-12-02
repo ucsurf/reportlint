@@ -1,0 +1,100 @@
+# Every rule with its default. Copy this file to .reportlint.yml and delete what you do not change.
+# Every rule takes `enabled` (true or false) and `severity` (error or warn).
+rules:
+  permalink:
+    enabled: true
+    severity: error
+    hosts: [github.com, gitlab.com]
+    only_with_line_ref: true        # false also flags blob links without #L...
+    fixable_refs: [main, master, HEAD, develop, dev, trunk, stable, latest]   # refs --fix may replace; version tags like v1.2.3 always may
+
+  required-sections:
+    enabled: true
+    severity: error
+    accept_bold_labels: true        # a line like **Impact:** counts as a heading
+    require_content: true           # a heading with nothing under it does not count
+    sections:
+      - name: affected version
+        headings: [affected, version, commit]
+      - name: proof of concept
+        headings: [poc, proof of concept, reproduc]
+      - name: impact
+        headings: [impact]
+
+  cvss:
+    enabled: true
+    severity: error
+
+  leak-secret:
+    enabled: true
+    severity: error
+    min_entropy: 4.2                # bits per character for the high-entropy check
+    min_length: 32
+    extra_patterns: []              # regular expressions that always count as a secret
+    allow: []                       # regular expressions for matched text to ignore
+
+  leak-path:
+    enabled: true
+    severity: warn
+    patterns:
+      - '/home/[^/\s]+'
+      - '/Users/[^/\s]+'
+      - '/root/'
+      - '/tmp/'
+      - '/var/tmp/'
+      - '[A-Za-z]:\\Users\\[^\\\s]+'
+    allow: []
+
+  leak-host:
+    enabled: true
+    severity: warn
+    hostname_suffixes: [internal, corp, lan, intranet, local, home.arpa]
+    extra_patterns: []              # for example '\bacme-prod-[a-z0-9]+\b'
+    allow: []
+
+  signature:
+    enabled: true
+    severity: error
+    at_end: true                    # the block must be the last thing in the report
+    # " / " in the text also matches a single line break.
+    text: "— Ugur Celik (ucsurf) · https://uc.surf / We find and report security issues in open source before attackers do. If our work helped you, a small contribution keeps it going and makes the internet a little safer for everyone: https://buymeacoffee.com/ucsurf"
+    regex: ""                       # if set, used instead of text and matched against the whole report
+
+  support-link:
+    enabled: true
+    severity: error
+    mode: require                   # require | forbid | off
+    url: https://buymeacoffee.com/ucsurf                      # what require looks for
+    patterns: ['(?i)buymeacoffee\.com', '(?i)buy\s*me\s*a\s*coffee']   # what forbid looks for
+
+  length:
+    enabled: true
+    severity: warn
+    max_lines: 60                   # 0 turns the limit off
+    max_chars: 3000
+
+  credit:
+    enabled: true
+    severity: error
+    text: "Ugur Celik (ucsurf)"
+
+  overclaim:
+    enabled: true
+    severity: warn
+    evidence_distance: 5            # lines between a claim and a code block that counts as evidence
+    phrases:
+      - verified
+      - confirmed exploitable
+      - confirmed vulnerable
+      - tested on
+      - tested against
+      - fully fixed
+      - fully patched
+      - all versions affected
+      - all versions are affected
+      - affects all versions
+      - every version
+      - works on every
+      - works on all
+      - 100% reliable
+      - reliably exploitable

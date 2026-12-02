@@ -1,0 +1,10 @@
+title = "reportlint gitleaks config"
+
+[extend]
+useDefault = true
+
+# The leak-secret fixture exists to hold fake credentials that reportlint must
+# catch. Every value in it is made up. No other path is allowlisted.
+[[allowlists]]
+description = "fake credentials in the leak-secret test fixture"
+paths = ['''testdata/rules/leak-secret/bad-secrets\.md''']

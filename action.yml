@@ -1,0 +1,97 @@
+name: reportlint
+description: Lint security disclosure report markdown files. Runs offline.
+author: ucsurf
+
+inputs:
+  paths:
+    description: Report files or directories, separated by spaces or newlines. Directories are searched for *.md files.
+    required: true
+  config:
+    description: Path to a .reportlint.yml. When empty, ./.reportlint.yml is used if it exists.
+    required: false
+    default: ""
+  format:
+    description: text, json, or sarif.
+    required: false
+    default: text
+  output:
+    description: Write the result to this file instead of the log. Use it with format sarif and github/codeql-action/upload-sarif.
+    required: false
+    default: ""
+  strict:
+    description: When true, warnings also fail the step.
+    required: false
+    default: "false"
+  disable:
+    description: Comma-separated rule ids to turn off, for example leak-path,length.
+    required: false
+    default: ""
+
+outputs:
+  exit-code:
+    description: 0 clean, 1 findings, 2 usage or I/O error.
+    value: ${{ steps.lint.outputs.exit-code }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Go
+      uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+      with:
+        go-version: "1.27.4"
+        cache: false
+
+    - name: Build reportlint
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: go build -mod=vendor -trimpath -o "${RUNNER_TEMP}/reportlint" ./cmd/reportlint
+
+    - name: Lint the reports
+      id: lint
+      shell: bash
+      env:
+        RL_PATHS: ${{ inputs.paths }}
+        RL_CONFIG: ${{ inputs.config }}
+        RL_FORMAT: ${{ inputs.format }}
+        RL_OUTPUT: ${{ inputs.output }}
+        RL_STRICT: ${{ inputs.strict }}
+        RL_DISABLE: ${{ inputs.disable }}
+      run: |
+        set -euo pipefail
+        mapfile -t files < <(printf '%s\n' "$RL_PATHS" | tr -s ' \t' '\n' | sed '/^$/d')
+        if [ "${#files[@]}" -eq 0 ]; then
+          echo "reportlint: the paths input is empty" >&2
+          echo "exit-code=2" >> "$GITHUB_OUTPUT"
+          exit 2
+        fi
+        args=(--format "$RL_FORMAT")
+        if [ -n "$RL_CONFIG" ]; then args+=(--config "$RL_CONFIG"); fi
+        if [ -n "$RL_OUTPUT" ]; then args+=(--output "$RL_OUTPUT"); fi
+        if [ -n "$RL_DISABLE" ]; then args+=(--disable "$RL_DISABLE"); fi
+        if [ "$RL_STRICT" = "true" ]; then args+=(--strict); fi
+        result="${RUNNER_TEMP}/reportlint-result.txt"
+        set +e
+        "${RUNNER_TEMP}/reportlint" "${args[@]}" -- "${files[@]}" > "$result"
+        code=$?
+        set -e
+        cat "$result"
+        if [ "$RL_FORMAT" = "text" ] && [ -z "$RL_OUTPUT" ]; then
+          {
+            echo "## reportlint"
+            echo
+            # Indent instead of fencing so a backtick in a finding cannot close the block.
+            sed 's/^/    /' "$result"
+          } >> "$GITHUB_STEP_SUMMARY"
+        fi
+        echo "exit-code=${code}" >> "$GITHUB_OUTPUT"
+
+    - name: Exit with the lint status
+      shell: bash
+      env:
+        RL_CODE: ${{ steps.lint.outputs.exit-code }}
+      run: |
+        set -euo pipefail
+        case "$RL_CODE" in
+          0|1|2) exit "$RL_CODE" ;;
+          *) echo "reportlint did not report an exit code" >&2; exit 2 ;;
+        esac

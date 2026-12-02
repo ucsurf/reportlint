@@ -1,0 +1,7 @@
+/reportlint
+/reportlint.exe
+/dist/
+*.test
+*.out
+*.sarif
+.DS_Store
